@@ -17,3 +17,19 @@ Authorization: Bearer {{token}}
 ### Aurora's timeline tomorrow (use Aurora's id from GET /api/rooms)
 GET http://localhost:8080/api/rooms/1/bookings?date=2026-12-02
 Authorization: Bearer {{token}}
+
+### Create a room (admin)
+POST http://localhost:8080/api/admin/rooms
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Nebula", "floor": 3, "capacity": 5, "description": "Quiet room.",
+  "equipmentIds": [1], "grantIds": [], "active": true }
+
+### Try to restrict a room to ADMIN → 422
+POST http://localhost:8080/api/admin/rooms
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Nebula 2", "floor": 3, "capacity": 5, "description": "",
+  "equipmentIds": [], "grantIds": [1], "active": true }

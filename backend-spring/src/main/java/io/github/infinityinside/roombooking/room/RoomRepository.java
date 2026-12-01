@@ -34,4 +34,10 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
                   && tstzrange(cast(:start as timestamptz), cast(:end as timestamptz), '[)')
             """, nativeQuery = true)
     List<Long> findRoomIdsBookedBetween(Collection<Long> roomIds, Instant start, Instant end);
+
+    @Query("select count(r) > 0 from Room r where lower(r.name) = lower(:name)")
+    boolean existsByNameIgnoringCase(String name);
+
+    @Query("select count(r) > 0 from Room r where lower(r.name) = lower(:name) and r.id <> :id")
+    boolean existsByNameIgnoringCaseExcept(String name, Long id);
 }

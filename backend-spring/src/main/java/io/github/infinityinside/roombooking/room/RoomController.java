@@ -9,6 +9,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -40,7 +41,8 @@ class RoomController implements RoomsApi {
 
     @Override
     public ResponseEntity<AdminRoomDto> createRoom(RoomInputDto input) {
-        throw new UnsupportedOperationException("Not implemented yet.");
+        Room created = rooms.create(toDetails(input));
+        return ResponseEntity.status(HttpStatus.CREATED).body(RoomMapper.toAdminDto(created));
     }
 
     @Override
@@ -70,6 +72,12 @@ class RoomController implements RoomsApi {
 
     @Override
     public ResponseEntity<AdminRoomDto> updateRoom(Long roomId, RoomInputDto input) {
-        throw new UnsupportedOperationException("Not implemented yet.");
+        return ResponseEntity.ok(RoomMapper.toAdminDto(rooms.update(roomId, toDetails(input))));
+    }
+
+    private static RoomService.RoomDetails toDetails(RoomInputDto input) {
+        return new RoomService.RoomDetails(
+                input.getName(), input.getFloor(), input.getCapacity(), input.getDescription(),
+                input.getActive(), input.getEquipmentIds(), input.getGrantIds());
     }
 }

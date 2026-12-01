@@ -1,8 +1,14 @@
 package io.github.infinityinside.roombooking.room;
 
 import io.github.infinityinside.roombooking.config.OfficeProperties;
+import io.github.infinityinside.roombooking.equipment.EquipmentType;
+import io.github.infinityinside.roombooking.equipment.EquipmentTypeRepository;
+import io.github.infinityinside.roombooking.error.ConflictException;
 import io.github.infinityinside.roombooking.error.InvalidInputException;
 import io.github.infinityinside.roombooking.error.NotFoundException;
+import io.github.infinityinside.roombooking.grant.AccessGrant;
+import io.github.infinityinside.roombooking.grant.AccessGrantRepository;
+import io.github.infinityinside.roombooking.grant.GrantType;
 import io.github.infinityinside.roombooking.security.AuthenticatedUser;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -25,12 +31,16 @@ public class RoomService {
     private final AuthenticatedUser currentUser;
     private final OfficeProperties office;
     private final RoomTimelineQuery timelineQuery;
+    private final EquipmentTypeRepository equipmentTypes;
+    private final AccessGrantRepository grants;
 
-    public RoomService(RoomRepository rooms, AuthenticatedUser currentUser, OfficeProperties office, RoomTimelineQuery timelineQuery) {
+    public RoomService(RoomRepository rooms, AuthenticatedUser currentUser, OfficeProperties office, RoomTimelineQuery timelineQuery, EquipmentTypeRepository equipmentTypes, AccessGrantRepository grants) {
         this.rooms = rooms;
         this.currentUser = currentUser;
         this.office = office;
         this.timelineQuery = timelineQuery;
+        this.equipmentTypes = equipmentTypes;
+        this.grants = grants;
     }
 
     /** Rooms the current user may book, matching the filter. */
@@ -95,5 +105,67 @@ public class RoomService {
                     return new TimelineSlot(row.id(), row.start(), row.end(), own, own ? row.title() : null);
                 })
                 .toList();
+    }
+
+    /** A room's editable details, as the admin form sends them. */
+    public record RoomDetails(
+            String name, int floor, int capacity, String description, boolean active,
+            List<Long> equipmentIds, List<Long> grantIds) {
+    }
+
+    @Transactional
+    public Room create(RoomDetails details) {
+        String name = details.name().strip();
+        if (rooms.existsByNameIgnoringCase(name)) {
+            throw new ConflictException("A room named %s already exists.".formatted(name));
+        }
+        Room room = new Room(name, details.floor(), details.capacity(), details.description());
+        applyDetails(room, name, details);
+        return rooms.save(room);
+    }
+
+    @Transactional
+    public Room update(long id, RoomDetails details) {
+        Room room = rooms.findOne(RoomSpecifications.hasId(id))
+                .orElseThrow(() -> NotFoundException.of("Room", id));
+        String name = details.name().strip();
+        if (rooms.existsByNameIgnoringCaseExcept(name, id)) {
+            throw new ConflictException("A room named %s already exists.".formatted(name));
+        }
+        applyDetails(room, name, details);
+        rooms.flush();
+        return room;
+    }
+
+    private void applyDetails(Room room, String name, RoomDetails details) {
+        room.update(name, details.floor(), details.capacity(), details.description(), details.active(),
+                loadEquipment(details.equipmentIds()), loadRoomAccessGrants(details.grantIds()));
+    }
+
+    private Set<EquipmentType> loadEquipment(List<Long> ids) {
+        Set<Long> wanted = new HashSet<>(ids);
+        List<EquipmentType> found = equipmentTypes.findAllById(wanted);
+        if (found.size() != wanted.size()) {
+            throw new InvalidInputException("equipmentIds", "Unknown equipment type ids: %s."
+                    .formatted(missingIds(wanted, found.stream().map(EquipmentType::getId).toList())));
+        }
+        return new HashSet<>(found);
+    }
+
+    private Set<AccessGrant> loadRoomAccessGrants(List<Long> ids) {
+        Set<Long> wanted = new HashSet<>(ids);
+        List<AccessGrant> found = grants.findAllById(wanted);
+        if (found.size() != wanted.size()) {
+            throw new InvalidInputException("grantIds", "Unknown grant ids: %s."
+                    .formatted(missingIds(wanted, found.stream().map(AccessGrant::getId).toList())));
+        }
+        if (found.stream().anyMatch(grant -> grant.getType() != GrantType.ROOM_ACCESS)) {
+            throw new InvalidInputException("grantIds", "Only room-access grants can restrict a room.");
+        }
+        return new HashSet<>(found);
+    }
+
+    private static List<Long> missingIds(Set<Long> wanted, List<Long> found) {
+        return wanted.stream().filter(id -> !found.contains(id)).sorted().toList();
     }
 }
