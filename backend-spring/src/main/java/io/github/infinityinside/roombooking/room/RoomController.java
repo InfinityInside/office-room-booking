@@ -3,6 +3,7 @@ package io.github.infinityinside.roombooking.room;
 import io.github.infinityinside.roombooking.api.RoomsApi;
 import io.github.infinityinside.roombooking.api.model.*;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -48,8 +49,15 @@ class RoomController implements RoomsApi {
     }
 
     @Override
-    public ResponseEntity<List<RoomAvailabilityDto>> searchRoomAvailability(OffsetDateTime start, OffsetDateTime end, @Nullable Integer minCapacity, @Nullable Integer floor, @Nullable List<Long> equipmentId) {
-        throw new UnsupportedOperationException("Not implemented yet.");
+    public ResponseEntity<List<RoomAvailabilityDto>> searchRoomAvailability(
+            Instant start, Instant end, Integer minCapacity, Integer floor, List<Long> equipmentId) {
+        List<RoomAvailabilityDto> body = rooms.searchAvailability(start, end, new RoomFilter(minCapacity, floor, equipmentId))
+                .stream()
+                .map(result -> new RoomAvailabilityDto()
+                        .room(RoomMapper.toDto(result.room()))
+                        .available(result.available()))
+                .toList();
+        return ResponseEntity.ok(body);
     }
 
     @Override
