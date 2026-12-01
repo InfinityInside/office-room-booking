@@ -45,7 +45,15 @@ class RoomController implements RoomsApi {
 
     @Override
     public ResponseEntity<List<RoomBookingSlotDto>> listRoomBookings(Long roomId, LocalDate date) {
-        throw new UnsupportedOperationException("Not implemented yet.");
+        List<RoomBookingSlotDto> body = rooms.timeline(roomId, date).stream()
+                .map(slot -> new RoomBookingSlotDto()
+                        .id(slot.id())
+                        .start(slot.start())
+                        .end(slot.end())
+                        .own(slot.own())
+                        .title(slot.title()))
+                .toList();
+        return ResponseEntity.ok(body);
     }
 
     @Override

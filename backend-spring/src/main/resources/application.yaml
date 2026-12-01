@@ -27,6 +27,9 @@ spring:
         jdbc:
           time_zone: UTC
 
+  jackson:
+    default-property-inclusion: non_null
+
   # The schema belongs to the shared migrations, run by the Flyway container in Compose.
   # This backend never migrates the database itself; only the tests turn this on.
   flyway:
@@ -48,3 +51,5 @@ app:
   jwt:
     secret: ${JWT_SECRET}
     expires-in: 1h
+  office:
+    time-zone: ${OFFICE_TIME_ZONE:Europe/Warsaw}

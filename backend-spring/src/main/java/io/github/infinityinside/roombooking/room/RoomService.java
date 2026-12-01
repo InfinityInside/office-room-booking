@@ -1,5 +1,6 @@
 package io.github.infinityinside.roombooking.room;
 
+import io.github.infinityinside.roombooking.config.OfficeProperties;
 import io.github.infinityinside.roombooking.error.InvalidInputException;
 import io.github.infinityinside.roombooking.error.NotFoundException;
 import io.github.infinityinside.roombooking.security.AuthenticatedUser;
@@ -9,6 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -20,10 +23,14 @@ public class RoomService {
 
     private final RoomRepository rooms;
     private final AuthenticatedUser currentUser;
+    private final OfficeProperties office;
+    private final RoomTimelineQuery timelineQuery;
 
-    public RoomService(RoomRepository rooms, AuthenticatedUser currentUser) {
+    public RoomService(RoomRepository rooms, AuthenticatedUser currentUser, OfficeProperties office, RoomTimelineQuery timelineQuery) {
         this.rooms = rooms;
         this.currentUser = currentUser;
+        this.office = office;
+        this.timelineQuery = timelineQuery;
     }
 
     /** Rooms the current user may book, matching the filter. */
@@ -66,6 +73,27 @@ public class RoomService {
         Set<Long> booked = new HashSet<>(rooms.findRoomIdsBookedBetween(ids, start, end));
         return candidates.stream()
                 .map(room -> new RoomAvailability(room, !booked.contains(room.getId())))
+                .toList();
+    }
+
+    public record TimelineSlot(long id, Instant start, Instant end, boolean own, String title) {
+    }
+
+    /** A room's confirmed bookings on one calendar day in the office's time zone. Titles only on the user's own. */
+    @Transactional(readOnly = true)
+    public List<TimelineSlot> timeline(long roomId, LocalDate date) {
+        getBookable(roomId);   // 404 unless the user may book the room
+
+        ZoneId zone = office.timeZone();
+        Instant dayStart = date.atStartOfDay(zone).toInstant();
+        Instant nextDayStart = date.plusDays(1).atStartOfDay(zone).toInstant();
+        long me = currentUser.id();
+
+        return timelineQuery.findConfirmed(roomId, dayStart, nextDayStart).stream()
+                .map(row -> {
+                    boolean own = row.userId() == me;
+                    return new TimelineSlot(row.id(), row.start(), row.end(), own, own ? row.title() : null);
+                })
                 .toList();
     }
 }
