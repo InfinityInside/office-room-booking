@@ -1,0 +1,11 @@
+### Rooms I may book (log in via auth.http first)
+GET http://localhost:8080/api/rooms
+Authorization: Bearer {{token}}
+
+### With filters
+GET http://localhost:8080/api/rooms?minCapacity=6&equipmentId=1&equipmentId=2
+Authorization: Bearer {{token}}
+
+### Admin: all rooms
+GET http://localhost:8080/api/admin/rooms
+Authorization: Bearer {{token}}

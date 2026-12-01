@@ -4,6 +4,8 @@ import io.github.infinityinside.roombooking.api.model.FieldErrorDto;
 
 import java.util.*;
 
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Path;
 import org.postgresql.util.PSQLException;
 import org.postgresql.util.ServerErrorMessage;
 import org.slf4j.Logger;
@@ -136,6 +138,15 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(exception, validationProblem(errors), headers, VALIDATION_FAILED, request);
     }
 
+    /** Parameter constraints checked by the @Validated proxy around generated controllers (e.g. @Min on a query parameter). */
+    @ExceptionHandler(ConstraintViolationException.class)
+    ProblemDetail handleConstraintViolation(ConstraintViolationException exception) {
+        List<FieldErrorDto> errors = exception.getConstraintViolations().stream()
+                .map(violation -> new FieldErrorDto(lastName(violation.getPropertyPath()), violation.getMessage()))
+                .toList();
+        return validationProblem(errors);
+    }
+
     // Everything else
 
     @ExceptionHandler(Exception.class)
@@ -175,5 +186,16 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
                 .body(ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, detail));
+    }
+
+    /** "listRooms.minCapacity" → "minCapacity": the parameter or field name, without the method name. */
+    private static String lastName(Path path) {
+        String name = "";
+        for (Path.Node node : path) {
+            if (node.getName() != null) {
+                name = node.getName();
+            }
+        }
+        return name;
     }
 }

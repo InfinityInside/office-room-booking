@@ -1,0 +1,59 @@
+package io.github.infinityinside.roombooking.room;
+
+import io.github.infinityinside.roombooking.api.RoomsApi;
+import io.github.infinityinside.roombooking.api.model.*;
+
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+class RoomController implements RoomsApi {
+
+    private final RoomService rooms;
+
+    RoomController(RoomService rooms) {
+        this.rooms = rooms;
+    }
+
+    @Override
+    public ResponseEntity<List<RoomDto>> listRooms(Integer minCapacity, Integer floor, List<Long> equipmentId) {
+        List<Room> found = rooms.findBookable(new RoomFilter(minCapacity, floor, equipmentId));
+        return ResponseEntity.ok(found.stream().map(RoomMapper::toDto).toList());
+    }
+
+    @Override
+    public ResponseEntity<RoomDto> getRoom(Long roomId) {
+        return ResponseEntity.ok(RoomMapper.toDto(rooms.getBookable(roomId)));
+    }
+
+    @Override
+    public ResponseEntity<List<AdminRoomDto>> listAllRooms() {
+        return ResponseEntity.ok(rooms.findAll().stream().map(RoomMapper::toAdminDto).toList());
+    }
+
+
+    @Override
+    public ResponseEntity<AdminRoomDto> createRoom(RoomInputDto input) {
+        throw new UnsupportedOperationException("Not implemented yet.");
+    }
+
+    @Override
+    public ResponseEntity<List<RoomBookingSlotDto>> listRoomBookings(Long roomId, LocalDate date) {
+        throw new UnsupportedOperationException("Not implemented yet.");
+    }
+
+    @Override
+    public ResponseEntity<List<RoomAvailabilityDto>> searchRoomAvailability(OffsetDateTime start, OffsetDateTime end, @Nullable Integer minCapacity, @Nullable Integer floor, @Nullable List<Long> equipmentId) {
+        throw new UnsupportedOperationException("Not implemented yet.");
+    }
+
+    @Override
+    public ResponseEntity<AdminRoomDto> updateRoom(Long roomId, RoomInputDto input) {
+        throw new UnsupportedOperationException("Not implemented yet.");
+    }
+}
