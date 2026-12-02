@@ -8,6 +8,7 @@ import java.time.format.DateTimeFormatter;
 
 import io.github.infinityinside.roombooking.booking.rules.BookingRules;
 import io.github.infinityinside.roombooking.booking.rules.BookingRulesService;
+import io.github.infinityinside.roombooking.error.InvalidInputException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -41,7 +42,7 @@ class BookingController implements BookingsApi {
 
     @Override
     public ResponseEntity<BookingDto> cancelBooking(Long bookingId) {
-        return null;
+        return ResponseEntity.ok(BookingMapper.toDto(bookings.cancel(bookingId)));
     }
 
     @Override
@@ -58,6 +59,14 @@ class BookingController implements BookingsApi {
 
     @Override
     public ResponseEntity<BookingPageDto> listMyBookings(String scope, Integer page, Integer size) {
-        return null;
+        return ResponseEntity.ok(BookingMapper.toPageDto(bookings.findMine(parseScope(scope), page, size)));
+    }
+
+    private static BookingService.Scope parseScope(String scope) {
+        return switch (scope) {
+            case "upcoming" -> BookingService.Scope.UPCOMING;
+            case "past" -> BookingService.Scope.PAST;
+            default -> throw new InvalidInputException("scope", "Must be upcoming or past.");
+        };
     }
 }

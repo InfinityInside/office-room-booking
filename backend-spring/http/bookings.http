@@ -15,3 +15,15 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "roomId": 3, "title": "Planning again", "start": "2026-12-03T09:30:00Z", "end": "2026-12-03T10:30:00Z" }
+
+### My upcoming bookings
+GET http://localhost:8080/api/bookings/me?scope=upcoming
+Authorization: Bearer {{token}}
+
+### My past bookings, 2 per page
+GET http://localhost:8080/api/bookings/me?scope=past&page=1&size=2
+Authorization: Bearer {{token}}
+
+### Cancel a booking (use an id from the list above)
+POST http://localhost:8080/api/bookings/1/cancel
+Authorization: Bearer {{token}}

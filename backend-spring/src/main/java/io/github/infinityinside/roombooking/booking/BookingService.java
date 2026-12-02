@@ -2,6 +2,8 @@ package io.github.infinityinside.roombooking.booking;
 
 import io.github.infinityinside.roombooking.booking.rules.BookingRulesService;
 import io.github.infinityinside.roombooking.booking.rules.BookingRulesValidator;
+import io.github.infinityinside.roombooking.error.ConflictException;
+import io.github.infinityinside.roombooking.error.NotFoundException;
 import io.github.infinityinside.roombooking.room.Room;
 import io.github.infinityinside.roombooking.room.RoomService;
 import io.github.infinityinside.roombooking.security.AuthenticatedUser;
@@ -13,6 +15,9 @@ import java.time.Instant;
 import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,5 +55,38 @@ public class BookingService {
         Booking booking = new Booking(room, user, title.strip(), Objects.requireNonNullElse(description, ""),
                 start, end, clock.instant());
         return bookings.save(booking);
+    }
+
+    public enum Scope { UPCOMING, PAST }
+
+    /** One page of the current user's bookings. Pages are numbered from 1, as in the API. */
+    @Transactional(readOnly = true)
+    public Page<Booking> findMine(Scope scope, int page, int size) {
+        long me = currentUser.id();
+        Instant now = clock.instant();
+        return switch (scope) {
+            case UPCOMING -> bookings.findUpcoming(me, BookingStatus.CONFIRMED, now,
+                    PageRequest.of(page - 1, size, Sort.by("startTime").ascending().and(Sort.by("id"))));
+            case PAST -> bookings.findPast(me, BookingStatus.CANCELLED, now,
+                    PageRequest.of(page - 1, size, Sort.by("startTime").descending().and(Sort.by("id").descending())));
+        };
+    }
+
+    /** Cancels a booking of the current user, or any booking for admins. Others' bookings are 404. */
+    @Transactional
+    public Booking cancel(long bookingId) {
+        Booking booking = bookings.findWithRoomById(bookingId)
+                .filter(this::currentUserMayCancel)
+                .orElseThrow(() -> NotFoundException.of("Booking", bookingId));
+        try {
+            booking.cancel(clock.instant());
+        } catch (IllegalStateException exception) {
+            throw new ConflictException(exception.getMessage());
+        }
+        return booking;
+    }
+
+    private boolean currentUserMayCancel(Booking booking) {
+        return booking.getUser().getId() == currentUser.id() || currentUser.isAdmin();
     }
 }
