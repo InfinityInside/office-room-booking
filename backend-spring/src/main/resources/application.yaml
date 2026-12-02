@@ -22,10 +22,6 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
-    properties:
-      hibernate:
-        jdbc:
-          time_zone: UTC
 
   jackson:
     default-property-inclusion: non_null
