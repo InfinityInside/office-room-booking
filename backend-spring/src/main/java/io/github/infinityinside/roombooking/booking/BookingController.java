@@ -9,6 +9,7 @@ import java.time.format.DateTimeFormatter;
 import io.github.infinityinside.roombooking.booking.rules.BookingRules;
 import io.github.infinityinside.roombooking.booking.rules.BookingRulesService;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -18,9 +19,11 @@ class BookingController implements BookingsApi {
     private static final DateTimeFormatter HOURS_AND_MINUTES = DateTimeFormatter.ofPattern("HH:mm");
 
     private final BookingRulesService rules;
+    private final BookingService bookings;
 
-    BookingController(BookingRulesService rules) {
+    BookingController(BookingRulesService rules, BookingService bookings) {
         this.rules = rules;
+        this.bookings = bookings;
     }
 
     @Override
@@ -42,8 +45,10 @@ class BookingController implements BookingsApi {
     }
 
     @Override
-    public ResponseEntity<BookingDto> createBooking(NewBookingDto input) {
-        return null;
+    public ResponseEntity<BookingDto> createBooking(NewBookingDto request) {
+        Booking created = bookings.create(request.getRoomId(), request.getTitle(), request.getDescription(),
+                request.getStart(), request.getEnd());
+        return ResponseEntity.status(HttpStatus.CREATED).body(BookingMapper.toDto(created));
     }
 
     @Override

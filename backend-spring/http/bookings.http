@@ -1,0 +1,17 @@
+### Booking rules
+GET http://localhost:8080/api/booking-rules
+Authorization: Bearer {{token}}
+
+### Book Cosmos tomorrow 10:00–11:00 Warsaw time
+POST http://localhost:8080/api/bookings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "roomId": 3, "title": "Planning", "start": "2026-12-03T09:00:00Z", "end": "2026-12-03T10:00:00Z" }
+
+### The same again → 409
+POST http://localhost:8080/api/bookings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "roomId": 3, "title": "Planning again", "start": "2026-12-03T09:30:00Z", "end": "2026-12-03T10:30:00Z" }
