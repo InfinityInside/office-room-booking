@@ -10,6 +10,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.BatchSize;
+
 import java.time.Instant;
 import java.util.Collections;
 import java.util.HashSet;
@@ -35,6 +37,7 @@ public class AppUser {
             name = "user_grant",
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "grant_id"))
+    @BatchSize(size = 100)
     private Set<AccessGrant> grants = new HashSet<>();
 
     /** For JPA only. */

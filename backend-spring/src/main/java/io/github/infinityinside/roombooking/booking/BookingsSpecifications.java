@@ -1,15 +1,14 @@
 package io.github.infinityinside.roombooking.booking;
 
+import io.github.infinityinside.roombooking.persistence.LikePatterns;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Path;
-import java.time.Instant;
-import java.util.Locale;
 import org.springframework.data.jpa.domain.Specification;
+
+import java.time.Instant;
 
 /** The building blocks of the admin booking search. */
 final class BookingSpecifications {
-
-    private static final char LIKE_ESCAPE = '\\';
 
     private BookingSpecifications() {
     }
@@ -31,23 +30,14 @@ final class BookingSpecifications {
 
     /** The title, the booker's full name, or their email contains the text, ignoring case. */
     static Specification<Booking> matches(String text) {
-        String pattern = containsPattern(text);
+        String pattern = LikePatterns.contains(text);
         return (booking, query, cb) -> {
             Path<Object> user = booking.get("user");
             Expression<String> fullName = cb.concat(cb.concat(user.get("firstName"), " "), user.get("lastName"));
             return cb.or(
-                    cb.like(cb.lower(booking.get("title")), pattern, LIKE_ESCAPE),
-                    cb.like(cb.lower(fullName), pattern, LIKE_ESCAPE),
-                    cb.like(cb.lower(user.get("email")), pattern, LIKE_ESCAPE));
+                    cb.like(cb.lower(booking.get("title")), pattern, LikePatterns.ESCAPE),
+                    cb.like(cb.lower(fullName), pattern, LikePatterns.ESCAPE),
+                    cb.like(cb.lower(user.get("email")), pattern, LikePatterns.ESCAPE));
         };
-    }
-
-    /** "50%" → "%50\%%": the user's text matches literally, anywhere in the value. */
-    private static String containsPattern(String text) {
-        String escaped = text.toLowerCase(Locale.ROOT)
-                .replace("\\", "\\\\")
-                .replace("%", "\\%")
-                .replace("_", "\\_");
-        return "%" + escaped + "%";
     }
 }

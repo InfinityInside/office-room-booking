@@ -1,0 +1,14 @@
+### Users, sorted by last name
+GET http://localhost:8080/api/admin/users
+Authorization: Bearer {{token}}
+
+### Give tom the IT grant (check the ids in the lists first)
+PUT http://localhost:8080/api/admin/users/2/grants/2
+Authorization: Bearer {{token}}
+
+### Deactivate tom
+PATCH http://localhost:8080/api/admin/users/2
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "active": false }
