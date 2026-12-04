@@ -47,7 +47,7 @@ public class AccessGrant {
 
     public void setActive(boolean active) {
         if (!active && type == GrantType.SYSTEM) {
-            throw new IllegalStateException("System grants cannot be deactivated.");
+            throw new SystemGrantChangeException("System grants can't be deactivated.");
         }
         this.active = active;
     }

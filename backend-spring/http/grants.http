@@ -1,0 +1,17 @@
+### All grants, with usage
+GET http://localhost:8080/api/admin/grants
+Authorization: Bearer {{token}}
+
+### Create a grant
+POST http://localhost:8080/api/admin/grants
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "code": "FINANCE", "name": "Finance", "description": "Finance team rooms" }
+
+### Try to deactivate ADMIN → 409 (ADMIN's id is 1 in the seed)
+PATCH http://localhost:8080/api/admin/grants/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "active": false }
