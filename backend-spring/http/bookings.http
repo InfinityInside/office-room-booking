@@ -27,3 +27,11 @@ Authorization: Bearer {{token}}
 ### Cancel a booking (use an id from the list above)
 POST http://localhost:8080/api/bookings/1/cancel
 Authorization: Bearer {{token}}
+
+### Admin: all bookings, newest first
+GET http://localhost:8080/api/admin/bookings
+Authorization: Bearer {{token}}
+
+### Admin: tomorrow's bookings (use tomorrow's date), searching for "ivy"
+GET http://localhost:8080/api/admin/bookings?date=2026-12-05&q=ivy
+Authorization: Bearer {{token}}

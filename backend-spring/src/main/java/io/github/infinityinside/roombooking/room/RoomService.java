@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -94,9 +93,8 @@ public class RoomService {
     public List<TimelineSlot> timeline(long roomId, LocalDate date) {
         getBookable(roomId);   // 404 unless the user may book the room
 
-        ZoneId zone = office.timeZone();
-        Instant dayStart = date.atStartOfDay(zone).toInstant();
-        Instant nextDayStart = date.plusDays(1).atStartOfDay(zone).toInstant();
+        Instant dayStart = office.startOf(date);
+        Instant nextDayStart = office.startOf(date.plusDays(1));
         long me = currentUser.id();
 
         return timelineQuery.findConfirmed(roomId, dayStart, nextDayStart).stream()

@@ -2,6 +2,7 @@ package io.github.infinityinside.roombooking.booking;
 
 import io.github.infinityinside.roombooking.booking.rules.BookingRulesService;
 import io.github.infinityinside.roombooking.booking.rules.BookingRulesValidator;
+import io.github.infinityinside.roombooking.config.OfficeProperties;
 import io.github.infinityinside.roombooking.error.ConflictException;
 import io.github.infinityinside.roombooking.error.NotFoundException;
 import io.github.infinityinside.roombooking.room.Room;
@@ -12,12 +13,16 @@ import io.github.infinityinside.roombooking.user.AppUserRepository;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,10 +36,11 @@ public class BookingService {
     private final BookingRulesValidator rulesValidator;
     private final AuthenticatedUser currentUser;
     private final Clock clock;
+    private final OfficeProperties office;
 
     public BookingService(BookingRepository bookings, RoomService rooms, AppUserRepository users,
                           BookingRulesService rules, BookingRulesValidator rulesValidator,
-                          AuthenticatedUser currentUser, Clock clock) {
+                          AuthenticatedUser currentUser, Clock clock, OfficeProperties office) {
         this.bookings = bookings;
         this.rooms = rooms;
         this.users = users;
@@ -42,6 +48,7 @@ public class BookingService {
         this.rulesValidator = rulesValidator;
         this.currentUser = currentUser;
         this.clock = clock;
+        this.office = office;
     }
 
     /**
@@ -84,6 +91,35 @@ public class BookingService {
             throw new ConflictException(exception.getMessage());
         }
         return booking;
+    }
+
+    /** The admin list's optional filters. Missing values mean "no restriction". */
+    public record AdminBookingFilter(
+            @Nullable LocalDate date,
+            @Nullable Long roomId,
+            @Nullable BookingStatus status,
+            @Nullable String text) {
+    }
+
+    /** One page of everyone's bookings, newest first. Admin endpoints only. */
+    @Transactional(readOnly = true)
+    public Page<Booking> findAll(AdminBookingFilter filter, int page, int size) {
+        List<Specification<Booking>> conditions = new ArrayList<>();
+        if (filter.date() != null) {
+            conditions.add(BookingSpecifications.overlaps(
+                    office.startOf(filter.date()), office.startOf(filter.date().plusDays(1))));
+        }
+        if (filter.roomId() != null) {
+            conditions.add(BookingSpecifications.inRoom(filter.roomId()));
+        }
+        if (filter.status() != null) {
+            conditions.add(BookingSpecifications.hasStatus(filter.status()));
+        }
+        if (filter.text() != null && !filter.text().isBlank()) {
+            conditions.add(BookingSpecifications.matches(filter.text().strip()));
+        }
+        Sort newestFirst = Sort.by("startTime").descending().and(Sort.by("id").descending());
+        return bookings.findAll(Specification.allOf(conditions), PageRequest.of(page - 1, size, newestFirst));
     }
 
     private boolean currentUserMayCancel(Booking booking) {

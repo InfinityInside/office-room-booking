@@ -54,7 +54,9 @@ class BookingController implements BookingsApi {
 
     @Override
     public ResponseEntity<AdminBookingPageDto> listAllBookings(@Nullable LocalDate date, @Nullable Long roomId, @Nullable BookingStatusDto status, @Nullable String q, Integer page, Integer size) {
-        return null;
+        var filter = new BookingService.AdminBookingFilter(
+                date, roomId, status == null ? null : BookingStatus.valueOf(status.name()), q);
+        return ResponseEntity.ok(BookingMapper.toAdminPageDto(bookings.findAll(filter, page, size)));
     }
 
     @Override
