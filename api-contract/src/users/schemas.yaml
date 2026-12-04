@@ -8,3 +8,12 @@ UserPage:
           type: array
           items:
             $ref: '../auth/schemas.yaml#/User'
+
+UserUpdate:
+  description: The fields an admin can change on a user. More may be added later.
+  type: object
+  required: [active]
+  properties:
+    active:
+      type: boolean
+      description: Inactive users can't log in, and their existing tokens stop working at once.

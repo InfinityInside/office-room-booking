@@ -89,6 +89,8 @@ paths:
   # Users
   /admin/users:
     $ref: './users/paths.yaml#/adminUsers'
+  /admin/users/{userId}:
+    $ref: './users/paths.yaml#/adminUser'
   /admin/users/{userId}/grants/{grantId}:
     $ref: './users/paths.yaml#/userGrant'
 

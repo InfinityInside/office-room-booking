@@ -21,6 +21,42 @@ adminUsers:
       '422':
         $ref: '../common/responses.yaml#/ValidationFailed'
 
+adminUser:
+  patch:
+    tags: [Users]
+    operationId: updateUser
+    summary: Activate or deactivate a user (admin)
+    description: Admins can't deactivate themselves, so nobody can lock themselves out.
+    parameters:
+      - $ref: './parameters.yaml#/UserId'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './schemas.yaml#/UserUpdate'
+    responses:
+      '200':
+        description: The updated user.
+        content:
+          application/json:
+            schema:
+              $ref: '../auth/schemas.yaml#/User'
+      '401':
+        $ref: '../common/responses.yaml#/Unauthorized'
+      '403':
+        $ref: '../common/responses.yaml#/Forbidden'
+      '404':
+        $ref: '../common/responses.yaml#/NotFound'
+      '409':
+        description: Admins can't deactivate their own account.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../common/schemas.yaml#/Problem'
+      '422':
+        $ref: '../common/responses.yaml#/ValidationFailed'
+
 userGrant:
   put:
     tags: [Users]

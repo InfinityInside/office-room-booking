@@ -607,6 +607,42 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+  /admin/users/{userId}:
+    patch:
+      tags:
+        - Users
+      operationId: updateUser
+      summary: Activate or deactivate a user (admin)
+      description: Admins can't deactivate themselves, so nobody can lock themselves out.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Admins can't deactivate their own account.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
   /admin/users/{userId}/grants/{grantId}:
     put:
       tags:
@@ -1359,6 +1395,15 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/User'
+    UserUpdate:
+      description: The fields an admin can change on a user. More may be added later.
+      type: object
+      required:
+        - active
+      properties:
+        active:
+          type: boolean
+          description: Inactive users can't log in, and their existing tokens stop working at once.
   responses:
     Conflict:
       description: Conflicts with the current state, e.g. an overlapping booking or a taken email.

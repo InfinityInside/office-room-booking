@@ -381,6 +381,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/users/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Activate or deactivate a user (admin)
+         * @description Admins can't deactivate themselves, so nobody can lock themselves out.
+         */
+        patch: operations["updateUser"];
+        trace?: never;
+    };
     "/admin/users/{userId}/grants/{grantId}": {
         parameters: {
             query?: never;
@@ -415,6 +435,7 @@ export interface components {
             lastName: string;
             /** Format: email */
             email: string;
+            /** @description 8 to 72 characters, and at most 72 bytes in UTF-8 (letters like ą or ł take 2 bytes), because bcrypt ignores everything after the 72nd byte. */
             password: string;
         };
         User: {
@@ -578,7 +599,6 @@ export interface components {
             name: string;
         };
         EquipmentTypeInput: {
-            /** @description Permanent. Uppercase letters, digits and underscores, starting with a letter. */
             code: string;
             name: string;
         };
@@ -753,6 +773,11 @@ export interface components {
         };
         UserPage: components["schemas"]["PageMeta"] & {
             items: components["schemas"]["User"][];
+        };
+        /** @description The fields an admin can change on a user. More may be added later. */
+        UserUpdate: {
+            /** @description Inactive users can't log in, and their existing tokens stop working at once. */
+            active: boolean;
         };
     };
     responses: {
@@ -1542,6 +1567,45 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    updateUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserUpdate"];
+            };
+        };
+        responses: {
+            /** @description The updated user. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Admins can't deactivate their own account. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             422: components["responses"]["ValidationFailed"];
         };
     };
