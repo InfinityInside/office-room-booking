@@ -1,0 +1,13 @@
+# Dependencies and build output: rebuilt inside the image
+**/node_modules
+**/target
+**/dist
+!api-contract/dist/openapi.yaml
+
+# Secrets and local files
+.env
+.env.*
+!.env.example
+.git
+.idea
+**/*.iml
