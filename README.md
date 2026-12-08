@@ -5,7 +5,7 @@ A room booking system for an office building.
 
 ## Running locally
 
-Requirements: Docker Desktop, Node.js 22+ (for the frontend), and JDK 25 (only for working on the Spring backend outside Docker).
+Requirements: Docker Desktop,Node.js 24 (see `.nvmrc`), and JDK 25 (only for working on the Spring backend outside Docker).
 
 1. Create your environment file and fill in the values:
 
