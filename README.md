@@ -1,4 +1,5 @@
 # Office Room Booking System
+[![CI](https://github.com/infinityinside/office-room-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/infinityinside/office-room-booking/actions/workflows/ci.yml)
 
 A room booking system for an office building.
 
