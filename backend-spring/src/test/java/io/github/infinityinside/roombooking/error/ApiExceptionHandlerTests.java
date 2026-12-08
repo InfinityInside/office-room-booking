@@ -29,8 +29,7 @@ class ApiExceptionHandlerTests {
                         {
                             "title": "Not Found",
                             "status": 404,
-                            "detail": "Room 42 was not found.",
-                            "instance": "/api/test/errors/not-found"
+                            "detail": "Room 42 was not found."
                         }
                         """);
     }
