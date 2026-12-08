@@ -170,7 +170,9 @@ export function RoomForm({ room, onSaved, onCancel }: RoomFormProps) {
 
             <div className="flex justify-end gap-3 pt-2">
                 <Button onClick={onCancel}>Cancel</Button>
-                <Button type="submit" variant="primary">{room ? 'Save changes' : 'Add room'}</Button>
+                <Button type="submit" variant="primary">
+                    {room ? 'Save changes' : 'Add room'}
+                </Button>
             </div>
         </form>
     );

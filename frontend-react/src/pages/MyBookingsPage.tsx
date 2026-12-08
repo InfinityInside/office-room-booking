@@ -40,7 +40,6 @@ export function MyBookingsPage() {
     const shown = tab === 'upcoming' ? upcoming : past;
     const counts: Record<Tab, number> = { upcoming: upcoming.length, past: past.length };
 
-
     const confirmCancel = () => {
         if (!toCancel) {
             return;

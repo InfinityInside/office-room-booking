@@ -4,7 +4,6 @@
     --color-brand: #f97316; /* primary orange color */
     --color-brand-hover: #fb923c; /* lighter orange color on hover */
     --color-on-brand: #0a0a0a; /* text on brand-colored backgrounds (neutral-950) */
-
     --color-surface: #171717; /* cards and panels (neutral-900) */
     --color-field: #0a0a0a; /* input backgrounds (neutral-950) */
     --color-border: #262626; /* default borders (neutral-800) */
@@ -20,12 +19,12 @@
     body {
         @apply min-h-screen bg-neutral-950 font-sans text-neutral-100 antialiased;
         background-image:
-                radial-gradient(
-                        70% 55% at 100% 0%,
-                        color-mix(in srgb, var(--color-brand) 25%, transparent),
-                        transparent 65%
-                ),
-                linear-gradient(165deg, #0a0a0a 0%, #0c0a09 60%, #220f04 100%);
+            radial-gradient(
+                70% 55% at 100% 0%,
+                color-mix(in srgb, var(--color-brand) 25%, transparent),
+                transparent 65%
+            ),
+            linear-gradient(165deg, #0a0a0a 0%, #0c0a09 60%, #220f04 100%);
         background-attachment: fixed;
     }
 

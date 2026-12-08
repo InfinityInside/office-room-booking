@@ -14,7 +14,7 @@ import { TimeSelect } from '../components/TimeSelect.tsx';
 import { defaultSearchSlot, END_TIMES, START_TIMES } from '../bookingRules.ts';
 import { BookingForm } from '../components/BookingForm.tsx';
 import { Modal } from '../components/Modal.tsx';
-import  { type Availability, RoomCard } from '../components/RoomCard.tsx';
+import { type Availability, RoomCard } from '../components/RoomCard.tsx';
 import { Card } from '../components/ui/Card.tsx';
 import { Field } from '../components/ui/Field.tsx';
 import { Input } from '../components/ui/Input.tsx';
@@ -158,17 +158,17 @@ export function RoomSearchPage() {
                 </Card>
             ) : (
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-                        {results.map((room) => (
-                            <RoomCard
-                                key={room.id}
-                                room={room}
-                                equipmentNames={room.equipmentIds
-                                    .map((id) => getEquipmentType(id)?.name)
-                                    .filter((name): name is string => name !== undefined)}
-                                availability={availabilityOf(room.id)}
-                                onBook={() => handleBookClick(room)}
-                            />
-                        ))}
+                    {results.map((room) => (
+                        <RoomCard
+                            key={room.id}
+                            room={room}
+                            equipmentNames={room.equipmentIds
+                                .map((id) => getEquipmentType(id)?.name)
+                                .filter((name): name is string => name !== undefined)}
+                            availability={availabilityOf(room.id)}
+                            onBook={() => handleBookClick(room)}
+                        />
+                    ))}
                 </div>
             )}
 

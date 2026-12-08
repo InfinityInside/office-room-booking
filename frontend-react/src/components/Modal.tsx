@@ -42,7 +42,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
                 }
             }}
             className={
-                'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto '  +
+                'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto ' +
                 'rounded-2xl border border-border-strong bg-surface text-neutral-100 ' +
                 'shadow-2xl shadow-black/60 ' +
                 'backdrop:bg-black/70 backdrop:backdrop-blur-sm'

@@ -80,10 +80,10 @@ export function BookingForm({
             </div>
             {error && <Alert tone="error">{error}</Alert>}
             <div className="flex justify-end gap-3 pt-2">
-                <Button onClick={onCancel}>
-                    Cancel
+                <Button onClick={onCancel}>Cancel</Button>
+                <Button type="submit" variant="primary">
+                    Book
                 </Button>
-                <Button type="submit" variant="primary">Book</Button>
             </div>
         </form>
     );

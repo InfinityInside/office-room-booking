@@ -37,7 +37,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         return user !== null && api.hasGrant(user, code);
     }
 
-    const value = { user, hasGrant, login, register,  logout };
+    const value = { user, hasGrant, login, register, logout };
 
     return <AuthContext value={value}>{children}</AuthContext>;
 }
