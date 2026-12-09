@@ -30,6 +30,18 @@ Requirements: Docker Desktop,Node.js 24 (see `.nvmrc`), and JDK 25 (only for wor
 
    Demo users (password `demo-password`): `anna@office.test` (admin), `tom@office.test`, `ivy@office.test` (IT).
 
-3. Stop everything with `docker compose --profile spring down`. The database data is kept in a Docker volume.
+   To work on the backend in your IDE instead, run only `docker compose up -d` (database and migrations) and start the app from IntelliJ.
 
-To work on the backend in your IDE instead, run only `docker compose up -d` (database and migrations) and start the app from IntelliJ.
+3. Start the frontend (with the backend running):
+
+   ```bash
+   cd frontend-react
+   npm install
+   npm run dev
+   ```
+
+   Open http://localhost:5173. In development, Vite forwards `/api` requests to the backend on port 8080,
+   so the browser only talks to one origin.
+
+4. Stop everything with `docker compose --profile spring down`. The database data is kept in a Docker volume.
+
