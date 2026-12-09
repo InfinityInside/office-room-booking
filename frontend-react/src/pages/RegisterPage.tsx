@@ -6,6 +6,7 @@ import { Field } from '../components/ui/Field.tsx';
 import { Alert } from '../components/ui/Alert.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { Input } from '../components/ui/Input.tsx';
+import { ApiError, errorMessage } from '../api/problems.ts';
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -31,6 +32,8 @@ export function RegisterPage() {
 
     const [form, setForm] = useState<RegisterForm>(EMPTY_FORM);
     const [error, setError] = useState<string | null>(null);
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    const [submitting, setSubmitting] = useState(false);
 
     if (user) {
         return <Navigate to="/" replace />;
@@ -51,8 +54,10 @@ export function RegisterPage() {
         return null;
     }
 
-    function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
+        setError(null);
+        setFieldErrors({});
 
         const validationError = validate();
         if (validationError) {
@@ -60,8 +65,9 @@ export function RegisterPage() {
             return;
         }
 
+        setSubmitting(true);
         try {
-            register({
+            await register({
                 firstName: form.firstName,
                 lastName: form.lastName,
                 email: form.email,
@@ -69,7 +75,13 @@ export function RegisterPage() {
             });
             navigate('/', { replace: true });
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Registration failed.');
+            if (e instanceof ApiError && Object.keys(e.fieldErrors).length > 0) {
+                setFieldErrors(e.fieldErrors);
+            } else {
+                setError(errorMessage(e));
+            }
+        } finally {
+            setSubmitting(false);
         }
     }
 
@@ -81,7 +93,7 @@ export function RegisterPage() {
                 <Card>
                     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <Field label="First name">
+                            <Field label="First name" error={fieldErrors.firstName}>
                                 <Input
                                     value={form.firstName}
                                     onChange={(e) => updateField('firstName', e.target.value)}
@@ -89,7 +101,7 @@ export function RegisterPage() {
                                     required
                                 />
                             </Field>
-                            <Field label="Last name">
+                            <Field label="Last name" error={fieldErrors.lastName}>
                                 <Input
                                     value={form.lastName}
                                     onChange={(e) => updateField('lastName', e.target.value)}
@@ -98,7 +110,7 @@ export function RegisterPage() {
                                 />
                             </Field>
                         </div>
-                        <Field label="Email">
+                        <Field label="Email" error={fieldErrors.email}>
                             <Input
                                 type="email"
                                 value={form.email}
@@ -107,12 +119,13 @@ export function RegisterPage() {
                                 required
                             />
                         </Field>
-                        <Field label="Password">
+                        <Field label="Password" error={fieldErrors.password}>
                             <Input
                                 type="password"
                                 value={form.password}
                                 onChange={(e) => updateField('password', e.target.value)}
                                 autoComplete="new-password"
+                                maxLength={72}
                                 required
                             />
                         </Field>
@@ -126,8 +139,13 @@ export function RegisterPage() {
                             />
                         </Field>
                         {error && <Alert tone="error">{error}</Alert>}
-                        <Button type="submit" variant="primary" className="w-full">
-                            Create account
+                        <Button
+                            type="submit"
+                            variant="primary"
+                            className="w-full"
+                            disabled={submitting}
+                        >
+                            {submitting ? 'Creating account…' : 'Create account'}
                         </Button>
                     </form>
                 </Card>

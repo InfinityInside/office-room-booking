@@ -6,9 +6,10 @@ import { Input } from '../components/ui/Input.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { Card } from '../components/ui/Card.tsx';
 import { Alert } from '../components/ui/Alert.tsx';
+import { errorMessage } from '../api/problems.ts';
 
 export function LoginPage() {
-    const { login, user } = useAuth();
+    const { login, user, sessionExpired } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
     const from = (location.state as { from?: string } | null)?.from ?? '/';
@@ -16,18 +17,24 @@ export function LoginPage() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState<string | null>(null);
+    const [submitting, setSubmitting] = useState(false);
 
     if (user) {
         return <Navigate to={from} replace />;
     }
 
-    function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!login(email, password)) {
-            setError('Wrong email or password.');
-            return;
+        setError(null);
+        setSubmitting(true);
+        try {
+            await login(email, password);
+            navigate(from, { replace: true });
+        } catch (e) {
+            setError(errorMessage(e));
+        } finally {
+            setSubmitting(false);
         }
-        navigate(from, { replace: true });
     }
 
     return (
@@ -37,6 +44,11 @@ export function LoginPage() {
 
                 <Card>
                     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                        {sessionExpired && (
+                            <Alert tone="warning">
+                                Your session has expired. Please log in again.
+                            </Alert>
+                        )}
                         <Field label="Email">
                             <Input
                                 type="email"
@@ -58,8 +70,13 @@ export function LoginPage() {
 
                         {error && <Alert tone="error">{error}</Alert>}
 
-                        <Button type="submit" variant="primary" className="w-full">
-                            Log in
+                        <Button
+                            type="submit"
+                            variant="primary"
+                            className="w-full"
+                            disabled={submitting}
+                        >
+                            {submitting ? 'Logging in…' : 'Log in'}
                         </Button>
                     </form>
                 </Card>
@@ -70,11 +87,12 @@ export function LoginPage() {
                         Register
                     </Link>
                 </p>
-
-                <p className="rounded-lg border border-border px-3 py-2 text-xs text-muted">
-                    Demo accounts (any password): anna@office.test (admin), tom@office.test,
-                    ivy@office.test (IT grant)
-                </p>
+                {(import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === 'true') && (
+                    <p className="rounded-lg border border-border px-3 py-2 text-xs text-muted">
+                        Demo accounts (password <code>demo-password</code>): anna@office.test
+                        (admin), tom@office.test, ivy@office.test (IT grant)
+                    </p>
+                )}
             </div>
         </main>
     );

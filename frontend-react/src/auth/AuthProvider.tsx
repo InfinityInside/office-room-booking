@@ -1,43 +1,84 @@
-import { useState, type ReactNode } from 'react';
-import * as api from '../api/mockApi';
-import { AuthContext, type RegisterInput } from './AuthContext';
-import type { SystemGrantCode } from '../grants.ts';
+import { useEffect, useState, type ReactNode } from 'react';
+import { api, onSessionExpired } from '../api/client';
+import { unwrap } from '../api/problems';
+import { tokenStorage } from '../api/tokenStorage';
+import type { AuthResponse, CurrentUser, RegisterRequest } from '../api/types';
+import type { SystemGrantCode } from '../grants';
+import { AuthContext } from './AuthContext';
 
 interface AuthProviderProps {
     children: ReactNode;
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
-    const [userId, setUserId] = useState<number | null>(null);
-    const user = userId === null ? null : (api.getUser(userId) ?? null);
+    const [user, setUser] = useState<CurrentUser | null>(null);
+    // With a stored token, we don't know who the user is until /auth/me answers.
+    const [restoring, setRestoring] = useState(() => tokenStorage.get() !== null);
+    const [sessionExpired, setSessionExpired] = useState(false);
 
-    function login(email: string, password: string): boolean {
-        const found = api.login(email, password);
-        if (found) {
-            setUserId(found.id);
+    // After a reload, the token is still in localStorage, but the user object isn't: ask the server.
+    useEffect(() => {
+        if (!restoring) {
+            return;
         }
-        return found !== null;
+        let ignore = false;
+        api.GET('/auth/me')
+            .then(({ data }) => {
+                if (!ignore) {
+                    setUser(data ?? null);
+                }
+            })
+            .catch(() => {
+                // Server unreachable: start logged out; the token stays for the next try.
+            })
+            .finally(() => {
+                if (!ignore) {
+                    setRestoring(false);
+                }
+            });
+        return () => {
+            ignore = true;
+        };
+    }, [restoring]);
+
+    // When the API client sees our token rejected, forget the user.
+    useEffect(
+        () =>
+            onSessionExpired(() => {
+                setUser(null);
+                setSessionExpired(true);
+            }),
+        [],
+    );
+
+    function startSession(response: AuthResponse) {
+        tokenStorage.set(response.accessToken);
+        setUser(response.user);
+        setSessionExpired(false);
     }
 
-    function register(input: RegisterInput): void {
-        // The mock doesn't store passwords; the real backend will hash and store it.
-        const created = api.register({
-            firstName: input.firstName,
-            lastName: input.lastName,
-            email: input.email,
-        });
-        setUserId(created.id);
+    async function login(email: string, password: string): Promise<void> {
+        startSession(unwrap(await api.POST('/auth/login', { body: { email, password } })));
+    }
+
+    async function register(input: RegisterRequest): Promise<void> {
+        startSession(unwrap(await api.POST('/auth/register', { body: input })));
     }
 
     function logout() {
-        setUserId(null);
+        tokenStorage.clear();
+        setUser(null);
     }
 
     function hasGrant(code: SystemGrantCode): boolean {
-        return user !== null && api.hasGrant(user, code);
+        return user?.grantCodes.includes(code) ?? false;
     }
 
-    const value = { user, hasGrant, login, register, logout };
+    if (restoring) {
+        return <p className="p-6 text-sm text-muted">Loading…</p>;
+    }
+
+    const value = { user, sessionExpired, hasGrant, login, register, logout };
 
     return <AuthContext value={value}>{children}</AuthContext>;
 }
