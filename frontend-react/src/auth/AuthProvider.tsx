@@ -5,12 +5,14 @@ import { tokenStorage } from '../api/tokenStorage';
 import type { AuthResponse, CurrentUser, RegisterRequest } from '../api/types';
 import type { SystemGrantCode } from '../grants';
 import { AuthContext } from './AuthContext';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface AuthProviderProps {
     children: ReactNode;
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
+    const queryClient = useQueryClient();
     const [user, setUser] = useState<CurrentUser | null>(null);
     // With a stored token, we don't know who the user is until /auth/me answers.
     const [restoring, setRestoring] = useState(() => tokenStorage.get() !== null);
@@ -45,10 +47,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     useEffect(
         () =>
             onSessionExpired(() => {
+                queryClient.clear();
                 setUser(null);
                 setSessionExpired(true);
             }),
-        [],
+        [queryClient],
     );
 
     function startSession(response: AuthResponse) {
@@ -67,6 +70,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     function logout() {
         tokenStorage.clear();
+        queryClient.clear();
         setUser(null);
     }
 

@@ -16,6 +16,8 @@
         "api:types": "npm --prefix ../api-contract run types:react"
     },
     "dependencies": {
+        "@tanstack/react-query": "^5.108.7",
+        "@tanstack/react-query-devtools": "^5.108.7",
         "clsx": "^2.1.1",
         "openapi-fetch": "^0.17.0",
         "react": "^19.3.1",

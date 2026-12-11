@@ -1,10 +1,4 @@
-import {
-    canBookRoom,
-    getEquipmentType,
-    getEquipmentTypes,
-    getRooms,
-    isRoomFree,
-} from '../api/mockApi.ts';
+import { canBookRoom, getRooms, isRoomFree } from '../api/mockApi.ts';
 import { useCurrentUser } from '../auth/AuthContext.ts';
 import { useState } from 'react';
 import { combine, formatLongDate } from '../utils/time.ts';
@@ -21,11 +15,13 @@ import { Input } from '../components/ui/Input.tsx';
 import { Select } from '../components/ui/Select.tsx';
 import { Alert } from '../components/ui/Alert.tsx';
 import { Chip } from '../components/ui/Chip.tsx';
+import { equipmentTypesQuery } from '../api/queries.ts';
+import { useQuery } from '@tanstack/react-query';
+import { QueryState } from '../components/QueryState.tsx';
 
 export function RoomSearchPage() {
     const user = useCurrentUser();
 
-    // ----- State: only what the user chose -----
     const [initialSlot] = useState(defaultSearchSlot);
     const [date, setDate] = useState(initialSlot.date);
     const [startTime, setStartTime] = useState(initialSlot.startTime);
@@ -33,11 +29,13 @@ export function RoomSearchPage() {
     const [minCapacity, setMinCapacity] = useState(1);
     const [floor, setFloor] = useState(''); // '' = any floor
     const [equipmentIds, setEquipmentIds] = useState<number[]>([]);
-
+    const equipmentTypes = useQuery(equipmentTypesQuery);
+    const equipmentNameById = new Map(
+        (equipmentTypes.data ?? []).map((type) => [type.id, type.name]),
+    );
     const [bookingRoom, setBookingRoom] = useState<Room | null>(null); // null = form closed
     const [message, setMessage] = useState<string | null>(null);
 
-    // ----- Derived values: recalculated on every render -----
     const accessibleRooms = getRooms().filter((room) => canBookRoom(user, room));
     const floors = [...new Set(accessibleRooms.map((room) => room.floor))].sort((a, b) => a - b);
 
@@ -129,20 +127,28 @@ export function RoomSearchPage() {
                     >
                         Equipment
                     </span>
-                    {getEquipmentTypes().map((type) => {
-                        const selected = equipmentIds.includes(type.id);
-                        return (
-                            <Chip
-                                key={type.id}
-                                selected={selected}
-                                onClick={() =>
-                                    setEquipmentIds((current) => toggleItem(current, type.id))
-                                }
-                            >
-                                {type.name}
-                            </Chip>
-                        );
-                    })}
+                    <QueryState
+                        query={equipmentTypes}
+                        loading={<span className="text-sm text-muted">Loading…</span>}
+                    >
+                        {(types) =>
+                            types.map((type) => {
+                                return (
+                                    <Chip
+                                        key={type.id}
+                                        selected={equipmentIds.includes(type.id)}
+                                        onClick={() =>
+                                            setEquipmentIds((current) =>
+                                                toggleItem(current, type.id),
+                                            )
+                                        }
+                                    >
+                                        {type.name}
+                                    </Chip>
+                                );
+                            })
+                        }
+                    </QueryState>
                 </div>
             </Card>
 
@@ -163,7 +169,7 @@ export function RoomSearchPage() {
                             key={room.id}
                             room={room}
                             equipmentNames={room.equipmentIds
-                                .map((id) => getEquipmentType(id)?.name)
+                                .map((id) => equipmentNameById.get(id))
                                 .filter((name): name is string => name !== undefined)}
                             availability={availabilityOf(room.id)}
                             onBook={() => handleBookClick(room)}
